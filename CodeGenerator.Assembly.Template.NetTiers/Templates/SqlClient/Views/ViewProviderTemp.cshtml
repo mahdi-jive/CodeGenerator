@@ -18,19 +18,19 @@ using Behsaz.Data;
 namespace Behsaz.Data.SqlClient
 {
 	///<summary>
-	/// This class is the SqlClient Data Access Logic Component implementation for the <see cref="VtatbasConfigGroup"/> entity.
+	/// This class is the SqlClient Data Access Logic Component implementation for the <see cref="@(Model.View.NamePascal)"/> entity.
 	///</summary>
 	[DataObject]
 	[CLSCompliant(true)]
-	public partial class SqlVtatbasConfigGroupProvider: SqlVtatbasConfigGroupProviderBase
+	public partial class Sql@(Model.View.NamePascal)Provider: Sql@(Model.View.NamePascal)ProviderBase
 	{		
 		/// <summary>
-		/// Creates a new <see cref="SqlVtatbasConfigGroupProvider"/> instance.
+		/// Creates a new <see cref="Sql@(Model.View.NamePascal)Provider"/> instance.
 		/// Uses connection string to connect to datasource.
 		/// </summary>
 		/// <param name="connectionString">The connection string to the database.</param>
 		/// <param name="useStoredProcedure">A boolean value that indicates if we use the stored procedures or embedded queries.</param>
 		/// <param name="providerInvariantName">Name of the invariant provider use by the DbProviderFactory.</param>
-		public SqlVtatbasConfigGroupProvider(string connectionString, bool useStoredProcedure, string providerInvariantName): base(connectionString, useStoredProcedure, providerInvariantName){}
+		public Sql@(Model.View.NamePascal)Provider(string connectionString, bool useStoredProcedure, string providerInvariantName): base(connectionString, useStoredProcedure, providerInvariantName){}
 	}
 }

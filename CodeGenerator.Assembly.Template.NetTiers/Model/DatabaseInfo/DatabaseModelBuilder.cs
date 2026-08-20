@@ -73,7 +73,7 @@ namespace CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo
                             description: description,
                             procedureText: procedureText,
                             parametersInfo: parametersInfo,
-                            outputColumn: new Lazy<Task<IEnumerable<IOutputColumnProcedure>>>(() => GetOutputProcedure(userConfiguration.ConnectionString, name, parametersInfo))
+                            outputColumn: new Lazy<Task<IDictionary<int, IEnumerable<IOutputColumnProcedure>>>>(() => GetOutputProcedure(userConfiguration.ConnectionString, name, parametersInfo))
                         );
 
                         Console.WriteLine(spInfo.Name);
@@ -141,7 +141,7 @@ ORDER BY pr.parameter_id;";
             }
 
         }
-        private async Task<IEnumerable<IOutputColumnProcedure>> GetOutputProcedure(string connectionString, string storedProcedureName, Lazy<Task<IEnumerable<IParameterProcedure>>> parameterProceduresLazy)
+        private async Task<IDictionary<int, IEnumerable<IOutputColumnProcedure>>> GetOutputProcedure(string connectionString, string storedProcedureName, Lazy<Task<IEnumerable<IParameterProcedure>>> parameterProceduresLazy)
         {
             var parameterProcedures = parameterProceduresLazy.Value;
             var analyzer = new StoredProcedureAnalyzer(connectionString);

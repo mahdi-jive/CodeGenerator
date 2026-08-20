@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
 	<PreserveCompilationContext>true</PreserveCompilationContext>
 	<AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+	  <RazorGenerateItemsFromWebAssembly>false</RazorGenerateItemsFromWebAssembly>
   </PropertyGroup>
 
   <ItemGroup>
@@ -49,10 +50,8 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>
-
 	<ItemGroup>
-	  <Content Remove="Templates\SqlClient\Views\ViewProviderGeneratedTemp.cshtml" />
-	  <Content Remove="Templates\SqlClient\Views\ViewProviderTemp.cshtml" />
+		<RazorGenerate Remove="Templates\**\Views\**\*.cshtml" />
 	</ItemGroup>
 
 </Project>

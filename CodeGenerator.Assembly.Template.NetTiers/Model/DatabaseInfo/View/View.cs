@@ -21,10 +21,11 @@ namespace CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.View
         {
             IOutputProcedure result;
             var outputProcedures = await storedProcedure.OutputColumn;
-            if (outputProcedures.Any())
+            var setResult1 = outputProcedures.FirstOrDefault().Value;
+            if (setResult1 != null && setResult1.Any())
             {
                 var columns = (await Columns);
-                var outputNameList = outputProcedures.Select(q => q.Name.ToLower());
+                var outputNameList = setResult1.Select(q => q.Name.ToLower());
                 var columnsNameList = columns.Select(q => q.Name.ToLower());
                 var exceptOutputColumns = outputNameList.Except(columnsNameList);
                 if (exceptOutputColumns.Any())

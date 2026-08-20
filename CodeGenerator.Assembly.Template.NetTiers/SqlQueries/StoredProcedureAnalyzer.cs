@@ -15,25 +15,22 @@ namespace CodeGenerator.Assembly.Template.NetTiers.SqlQueries
             _connection = new SqlConnection(connectionString);
         }
 
-        public List<OutputColumnProcedure> AnalyzeAsync(string spText, List<SqlParameter> parameters)
+        public async Task<IDictionary<int, IEnumerable<IOutputColumnProcedure>>> AnalyzeAsync(string spText, List<SqlParameter> parameters)
         {
             string preparedText = PrepareText(spText, parameters);
-            return ExtractOutputSchema(preparedText, parameters);
+            return await ExtractOutputSchemaAsync(preparedText, parameters);
         }
-        public async Task<List<OutputColumnProcedure>> AnalyzeBasicAsync(
+        public async Task<IDictionary<int, IEnumerable<IOutputColumnProcedure>>> AnalyzeBasicAsync(
             string storedProcedureName, List<SqlParameter> parameters)
         {
-            var output = new List<OutputColumnProcedure>();
-
+            IDictionary<int, IEnumerable<IOutputColumnProcedure>> output = new Dictionary<int, IEnumerable<IOutputColumnProcedure>>();
             try
             {
                 _connection.Open();
-
                 using var cmd = _connection.CreateCommand();
                 cmd.CommandType = CommandType.StoredProcedure;
                 cmd.CommandText = storedProcedureName;
                 cmd.CommandTimeout = 10;
-
                 foreach (var p in parameters)
                     cmd.Parameters.Add(BuildSafeParameter(p));
 
@@ -46,20 +43,24 @@ namespace CodeGenerator.Assembly.Template.NetTiers.SqlQueries
                 try
                 {
                     using var reader = await cmd.ExecuteReaderAsync();
+                    int resultSetIndex = 0;
                     do
                     {
+                        resultSetIndex++;
                         var schemaTable = reader.GetSchemaTable();
                         if (schemaTable == null) continue;
 
+                        var columns = new List<OutputColumnProcedure>();
                         foreach (DataRow row in schemaTable.Rows)
                         {
-                            output.Add(new OutputColumnProcedure(
+                            columns.Add(new OutputColumnProcedure(
                                 row["ColumnName"].ToString()!,
                                 row["DataTypeName"].ToString()!,
                                 (bool)row["AllowDBNull"],
                                 Convert.ToInt32(row["ColumnSize"])
                             ));
                         }
+                        output[resultSetIndex] = columns;
                     }
                     while (await reader.NextResultAsync());
                 }
@@ -79,10 +80,8 @@ namespace CodeGenerator.Assembly.Template.NetTiers.SqlQueries
                 if (_connection.State == ConnectionState.Open)
                     _connection.Close();
             }
-
             return output;
         }
-
         private SqlParameter BuildSafeParameter(SqlParameter original)
         {
             var p = new SqlParameter
@@ -278,9 +277,11 @@ namespace CodeGenerator.Assembly.Template.NetTiers.SqlQueries
 
             return sb.ToString();
         }
-        private List<OutputColumnProcedure> ExtractOutputSchema(string sqlText, List<SqlParameter> parameters)
+        private async Task<IDictionary<int, IEnumerable<IOutputColumnProcedure>>> ExtractOutputSchemaAsync(
+    string sqlText, List<SqlParameter> parameters)
         {
-            var output = new List<OutputColumnProcedure>();
+            IDictionary<int, IEnumerable<IOutputColumnProcedure>> output =
+                new Dictionary<int, IEnumerable<IOutputColumnProcedure>>();
 
             try
             {
@@ -291,27 +292,40 @@ namespace CodeGenerator.Assembly.Template.NetTiers.SqlQueries
                 {
                     cmd.Transaction = transaction;
                     cmd.CommandText = sqlText;
-                    cmd.ExecuteNonQuery(); // اجرای اولیه برای ایجاد جدول موقت و ...
+                    foreach (var p in parameters)
+                        cmd.Parameters.Add(BuildSafeParameter(p));
+                    await cmd.ExecuteNonQueryAsync(); // اجرای اولیه برای ایجاد جدول موقت و ...
                 }
 
                 using (var schemaCmd = _connection.CreateCommand())
                 {
                     schemaCmd.Transaction = transaction;
                     schemaCmd.CommandText = "SET FMTONLY ON; " + sqlText + " SET FMTONLY OFF;";
-                    using var reader = schemaCmd.ExecuteReader(CommandBehavior.SchemaOnly);
+                    foreach (var p in parameters)
+                        schemaCmd.Parameters.Add(BuildSafeParameter(p));
 
-                    var schemaTable = reader.GetSchemaTable();
-                    if (schemaTable != null)
+                    using var reader = await schemaCmd.ExecuteReaderAsync(CommandBehavior.SchemaOnly);
+
+                    int resultSetIndex = 0;
+                    do
                     {
+                        resultSetIndex++;
+                        var schemaTable = reader.GetSchemaTable();
+                        if (schemaTable == null) continue;
+
+                        var columns = new List<OutputColumnProcedure>();
                         foreach (DataRow row in schemaTable.Rows)
                         {
-                            string name = row["ColumnName"].ToString()!;
-                            string dataType = row["DataTypeName"].ToString()!;
-                            bool isNullable = (bool)row["AllowDBNull"];
-                            int maxLength = Convert.ToInt32(row["ColumnSize"]);
-                            output.Add(new OutputColumnProcedure(name, dataType, isNullable, maxLength));
+                            columns.Add(new OutputColumnProcedure(
+                                row["ColumnName"].ToString()!,
+                                row["DataTypeName"].ToString()!,
+                                (bool)row["AllowDBNull"],
+                                Convert.ToInt32(row["ColumnSize"])
+                            ));
                         }
+                        output[resultSetIndex] = columns;
                     }
+                    while (await reader.NextResultAsync());
                 }
 
                 transaction.Rollback(); // 🔁 در انتها همه تغییرات را لغو کن
@@ -325,7 +339,6 @@ namespace CodeGenerator.Assembly.Template.NetTiers.SqlQueries
                 if (_connection.State == ConnectionState.Open)
                     _connection.Close();
             }
-
             return output;
         }
     }

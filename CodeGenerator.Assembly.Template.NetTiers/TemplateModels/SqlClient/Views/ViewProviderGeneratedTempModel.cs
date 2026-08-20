@@ -7,7 +7,7 @@ using CodeGenerator.Assembly.Template.NetTiers.TemplateModels.Abstractions;
 
 namespace CodeGenerator.Assembly.Template.NetTiers.TemplateModels.SqlClient.Views
 {
-    internal class ViewProviderGeneratedTempModel : ITemplateModel
+    public class ViewProviderGeneratedTempModel : ITemplateModel
     {
         public ISchemaObject View { get => _view; }
         private IView _view { get; set; }

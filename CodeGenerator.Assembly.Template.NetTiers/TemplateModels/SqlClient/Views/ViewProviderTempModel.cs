@@ -4,7 +4,7 @@ using CodeGenerator.Assembly.Template.NetTiers.TemplateModels.Abstractions;
 
 namespace CodeGenerator.Assembly.Template.NetTiers.TemplateModels.SqlClient.Views
 {
-    internal class ViewProviderTempModel : ITemplateModel
+    public class ViewProviderTempModel : ITemplateModel
     {
 
         public ViewProviderTempModel(IView view)
