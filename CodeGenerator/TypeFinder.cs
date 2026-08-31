@@ -16,10 +16,7 @@
             if (type == null)
                 throw new ArgumentNullException(nameof(type));
 
-
-            return AppDomain.CurrentDomain
-                .GetAssemblies()
-                .SelectMany(SafeGetTypes)
+            return SafeGetTypes(assembly)
                 .Where(t => t != null && t.IsClass && !t.IsAbstract)
                 .Where(t => type.IsAssignableFrom(t) && t != type);
         }

@@ -1,0 +1,73 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Text;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public class SqlFilterBuilder<TColumn>
+	{
+		protected readonly StringBuilder builder = new StringBuilder();
+		private readonly bool ignoreCase;
+		private readonly bool useAnd;
+
+		public SqlFilterBuilder()
+			: this(false, true)
+		{
+		}
+
+		public SqlFilterBuilder(bool ignoreCase)
+			: this(ignoreCase, true)
+		{
+		}
+
+		public SqlFilterBuilder(bool ignoreCase, bool useAnd)
+		{
+			this.ignoreCase = ignoreCase;
+			this.useAnd = useAnd;
+		}
+
+		public virtual SqlFilterBuilder<TColumn> AppendEquals(TColumn column, object value)
+		{
+			AppendJunction();
+			builder.Append(FormatColumn(column));
+			builder.Append(" = ");
+			builder.Append(FormatValue(value));
+			return this;
+		}
+
+		public override string ToString()
+		{
+			return builder.ToString();
+		}
+
+		protected void AppendJunction()
+		{
+			if (builder.Length == 0)
+				return;
+
+			builder.Append(useAnd ? " AND " : " OR ");
+		}
+
+		protected string FormatColumn(TColumn column)
+		{
+			string name = column.ToString();
+			if (ignoreCase)
+				return "UPPER([" + name + "])";
+			return "[" + name + "]";
+		}
+
+		protected static string FormatValue(object value)
+		{
+			if (value == null || value == DBNull.Value)
+				return "NULL";
+
+			if (value is string || value is DateTime || value is Guid)
+				return "'" + Convert.ToString(value).Replace("'", "''") + "'";
+
+			if (value is bool)
+				return ((bool)value) ? "1" : "0";
+
+			return Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
+		}
+	}
+}

@@ -1,6 +1,9 @@
 ﻿using CodeGenerator.Assembly.Abstractions;
 using CodeGenerator.Assembly.NetFx48;
+using CodeGenerator.Assembly.NetStandard;
 using CodeGenerator.Assembly.Template.NetTiers;
+using CodeGenerator.Assembly.Template.NetTiers.Configuration;
+using CodeGenerator.Assembly.Template.NetTiers.NetStandard;
 using CodeGenerator.FileSystem.Abstractions;
 using CodeGenerator.FileSystem.Physical;
 using MediatR;
@@ -22,6 +25,7 @@ internal class Program
        typeof(IAssembly).Assembly,
        typeof(IDirectory).Assembly,
        typeof(AssemblyNetFx48).Assembly,
+       typeof(AssemblyNetStandard).Assembly,
        typeof(Program).Assembly
    ));
     })
@@ -32,7 +36,10 @@ internal class Program
     {
 
         RegistryService(args);
-        await testGenerateProjectAsync();
+        if (args.Contains("--sample", StringComparer.OrdinalIgnoreCase))
+            await NetStandardSample.GenerateAsync(Mediator);
+        else
+            await testGenerateProjectAsync();
         //GetDatabaseModel();
         await host.StopAsync();
         host.Dispose();
@@ -42,25 +49,11 @@ internal class Program
     {
         string rootPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
         var directory = await PhysicalDirectory.CreateRootAsync(Mediator, rootPath, "TestAssembly");
-        //IAssembly behsaz_Entities = await AssemblyNetFx48.CreateAsync(Mediator, directory, "Behsaz.Entities");
-
-        ////ICodeFile codeFile = new CodeFile("EntityBase.cs", a);
-        ////await behsaz_Entities.Directory.AddSourceFileAsync(behsaz_Entities, codeFile);
         var entitiesDirectory = await directory.AddDirectoryAsync("Behsaz");
-        // List<IGenerator> generators = new List<IGenerator>() { await EntitiesFactory.GenerateAssembly(Mediator, entitiesDirectory) };
-        //var generationManager = new CodeGenerationManager(generators);
-        //await generationManager.GenerateAllAsync();
-        //ITemplateRenderer Renderer = new TemplateRenderer(Path.Combine(Directory.GetCurrentDirectory(), "Templates"));
-        //var allGenerators = TypeFinder.FindWithTypes(typeof(IAssemblyGenerator));
         Stopwatch stopwatch = Stopwatch.StartNew();
-        await GenerateNetTiersFactory.Generated(Mediator, entitiesDirectory, null);
+        // await GenerateNetTiersFactory.Generated(Mediator, entitiesDirectory, null);
+        await GenerateNetTiersNetStandardFactory.Generated(Mediator, entitiesDirectory, (IUserConfiguration)null!);
         stopwatch.Stop();
         Console.WriteLine(stopwatch.Elapsed);
-        //var a = allGenerators.Select(type => (IAssemblyGenerator)Activator.CreateInstance(type))
-        // .ToList();
-        //foreach (var item in a)
-        //{
-        //    await item.GenerateAssemblyAsync(Mediator, Renderer, directory, null);
-        //}
     }
 }

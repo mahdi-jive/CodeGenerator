@@ -1,0 +1,54 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Collections.Generic;
+using System.Data;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public class ParameterizedSqlFilterBuilder<TColumn> : SqlFilterBuilder<TColumn>
+	{
+		private readonly List<FilterParameter> parameters = new List<FilterParameter>();
+
+		public ParameterizedSqlFilterBuilder()
+		{
+		}
+
+		public ParameterizedSqlFilterBuilder(bool ignoreCase)
+			: base(ignoreCase)
+		{
+		}
+
+		public ParameterizedSqlFilterBuilder(bool ignoreCase, bool useAnd)
+			: base(ignoreCase, useAnd)
+		{
+		}
+
+		public override SqlFilterBuilder<TColumn> AppendEquals(TColumn column, object value)
+		{
+			AppendJunction();
+			string parameterName = "@@p" + parameters.Count;
+			parameters.Add(new FilterParameter(parameterName, value ?? DBNull.Value));
+			builder.Append(FormatColumn(column));
+			builder.Append(" = ");
+			builder.Append(parameterName);
+			return this;
+		}
+
+		public IList<FilterParameter> GetParameters()
+		{
+			return parameters;
+		}
+	}
+
+	public sealed class FilterParameter
+	{
+		public FilterParameter(string name, object value)
+		{
+			Name = name;
+			Value = value;
+		}
+
+		public string Name { get; }
+		public object Value { get; }
+	}
+}

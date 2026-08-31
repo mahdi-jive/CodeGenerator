@@ -1,0 +1,28 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+
+namespace @(Model.RootNameSpace).Entities
+{
+	[Serializable]
+	public abstract class EntityBase : IEntity
+	{
+		public virtual EntityState EntityState { get; set; } = EntityState.Added;
+
+		public virtual bool IsNew
+		{
+			get { return EntityState == EntityState.Added; }
+		}
+
+		public virtual bool IsDeleted
+		{
+			get { return EntityState == EntityState.Deleted; }
+		}
+
+		public virtual bool IsDirty
+		{
+			get { return EntityState != EntityState.Unchanged; }
+		}
+
+		public abstract object Clone();
+	}
+}

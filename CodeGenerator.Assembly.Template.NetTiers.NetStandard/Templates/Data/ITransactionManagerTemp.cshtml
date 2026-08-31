@@ -1,0 +1,27 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Data;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public interface ITransactionManager : IDisposable
+	{
+		string ConnectionString { get; }
+		Database Database { get; }
+		DbConnection Connection { get; }
+		DbTransaction Transaction { get; }
+		bool IsOpen { get; }
+
+		void BeginTransaction();
+		void BeginTransaction(IsolationLevel isolationLevel);
+		Task BeginTransactionAsync();
+		Task BeginTransactionAsync(IsolationLevel isolationLevel, CancellationToken cancellationToken);
+		void Commit();
+		Task CommitAsync();
+		void Rollback();
+		Task RollbackAsync();
+	}
+}

@@ -49,9 +49,8 @@
 		<None Include="Templates\**\*.cshtml">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
-	</ItemGroup>
-	<ItemGroup>
-		<RazorGenerate Remove="Templates\**\Views\**\*.cshtml" />
+		<Content Remove="Templates\**\*.cshtml" />
+		<RazorGenerate Remove="Templates\**\*.cshtml" />
 	</ItemGroup>
 
 </Project>

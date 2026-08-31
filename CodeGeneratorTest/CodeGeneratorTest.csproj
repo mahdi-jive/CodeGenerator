@@ -15,9 +15,18 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CodeGenerator.Assembly.NetFx48\CodeGenerator.Assembly.NetFx48.csproj" />
+    <ProjectReference Include="..\CodeGenerator.Assembly.NetStandard\CodeGenerator.Assembly.NetStandard.csproj" />
     <ProjectReference Include="..\CodeGenerator.Assembly.Template.NetTiers\CodeGenerator.Assembly.Template.NetTiers.csproj" />
+    <ProjectReference Include="..\CodeGenerator.Assembly.Template.NetTiers.NetStandard\CodeGenerator.Assembly.Template.NetTiers.NetStandard.csproj" />
     <ProjectReference Include="..\CodeGenerator.Assembly\CodeGenerator.Assembly.csproj" />
     <ProjectReference Include="..\FileSystem\CodeGenerator.FileSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\CodeGenerator.Assembly.Template.NetTiers.NetStandard\Templates\**\*.cshtml">
+      <Link>Templates\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,24 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+using System;
+using @(Model.RootNameSpace).Entities;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public class @(Model.Table.NamePascal)ParameterBuilder : ParameterizedSqlFilterBuilder<@(Model.Table.NamePascal)Column>
+	{
+		public @(Model.Table.NamePascal)ParameterBuilder()
+		{
+		}
+
+		public @(Model.Table.NamePascal)ParameterBuilder(bool ignoreCase)
+			: base(ignoreCase)
+		{
+		}
+
+		public @(Model.Table.NamePascal)ParameterBuilder(bool ignoreCase, bool useAnd)
+			: base(ignoreCase, useAnd)
+		{
+		}
+	}
+}

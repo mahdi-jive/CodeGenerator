@@ -39,7 +39,7 @@ namespace CodeGenerator
                 Task.Run(async () =>
                 {
                     // await generator.Generate(Renderer);
-                    await generator.GenerateAssemblyAsync(Mediator, Renderer, Directory, null);
+                    await generator.GenerateAssemblyAsync(Mediator, Renderer, Directory, ContextModel);
                 })
                 );
             await Task.WhenAll(tasks);

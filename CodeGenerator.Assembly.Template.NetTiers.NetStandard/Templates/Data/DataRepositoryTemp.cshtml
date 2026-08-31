@@ -1,0 +1,135 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Configuration;
+using System.Reflection;
+using @(Model.RootNameSpace).Data.Bases;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public sealed class DataRepository
+	{
+		private static volatile NetTiersProvider _provider;
+		private static volatile NetTiersProviderCollection _providers;
+		private static readonly object SyncRoot = new object();
+
+		private DataRepository()
+		{
+		}
+
+		public static string ConnectionString { get; set; }
+
+		public static void LoadProvider(NetTiersProvider provider)
+		{
+			LoadProvider(provider, false);
+		}
+
+		public static void LoadProvider(NetTiersProvider provider, bool setAsDefault)
+		{
+			if (provider == null)
+				throw new ArgumentNullException(nameof(provider));
+
+			if (_providers == null)
+			{
+				lock (SyncRoot)
+				{
+					if (_providers == null)
+						_providers = new NetTiersProviderCollection();
+				}
+			}
+
+			if (_providers[provider.Name] == null)
+			{
+				lock (_providers.SyncRoot)
+				{
+					_providers.Add(provider);
+				}
+			}
+
+			if (_provider == null || setAsDefault)
+			{
+				lock (SyncRoot)
+				{
+					if (_provider == null || setAsDefault)
+						_provider = provider;
+				}
+			}
+		}
+
+		private static void LoadProviders()
+		{
+			if (_provider != null)
+				return;
+
+			lock (SyncRoot)
+			{
+				if (_provider != null)
+					return;
+
+				string connectionString = ConnectionString;
+				if (string.IsNullOrEmpty(connectionString))
+				{
+					ConnectionStringSettings settings = ConfigurationManager.ConnectionStrings["@(Model.RootNameSpace).Data"]
+						?? ConfigurationManager.ConnectionStrings["NetTiers.ConnectionString"];
+					if (settings == null && ConfigurationManager.ConnectionStrings.Count > 0)
+						settings = ConfigurationManager.ConnectionStrings[0];
+					connectionString = settings != null ? settings.ConnectionString : null;
+				}
+
+				if (string.IsNullOrEmpty(connectionString))
+					throw new InvalidOperationException("A connection string is required. Set DataRepository.ConnectionString or add a connectionStrings entry.");
+
+				Type providerType = FindSqlNetTiersProviderType();
+				NetTiersProvider provider = (NetTiersProvider)Activator.CreateInstance(providerType, connectionString, true, "Microsoft.Data.SqlClient");
+				LoadProvider(provider, true);
+			}
+		}
+
+		private static Type FindSqlNetTiersProviderType()
+		{
+			string typeName = "@(Model.RootNameSpace).Data.SqlClient.SqlNetTiersProvider";
+			foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+			{
+				Type type = assembly.GetType(typeName, false);
+				if (type != null)
+					return type;
+			}
+
+			Type loaded = Type.GetType(typeName + ", @(Model.RootNameSpace).Data.SqlClient", false);
+			if (loaded != null)
+				return loaded;
+
+			throw new InvalidOperationException("Unable to locate SqlNetTiersProvider. Reference the Data.SqlClient assembly or call DataRepository.LoadProvider.");
+		}
+
+		public static NetTiersProvider Provider
+		{
+			get { LoadProviders(); return _provider; }
+		}
+
+		public static NetTiersProviderCollection Providers
+		{
+			get { LoadProviders(); return _providers; }
+		}
+
+		public static TransactionManager CreateTransaction()
+		{
+			LoadProviders();
+			return Provider.CreateTransaction();
+		}
+
+@{
+    var tables = Model.Tables.GetAwaiter().GetResult();
+}
+@foreach (var item in tables)
+{
+@:		public static @(item.NamePascal)ProviderBase @(item.NamePascal)Provider
+@:		{
+@:			get
+@:			{
+@:				LoadProviders();
+@:				return Provider.@(item.NamePascal)Provider;
+@:			}
+@:		}
+}
+	}
+}

@@ -1,0 +1,60 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Data;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+using @(Model.RootNameSpace).Entities;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public static class ProviderCommand
+	{
+		public static TList<T> ExecuteFill<T>(Database database, DbCommand command, Action<IDataReader, TList<T>> fill, ITransactionManager transManager) where T : class, IEntity, new()
+		{
+			TList<T> rows = new TList<T>();
+			using (IDataReader reader = database.ExecuteReader(command, transManager))
+			{
+				fill(reader, rows);
+			}
+			return rows;
+		}
+
+		public static async Task<TList<T>> ExecuteFillAsync<T>(Database database, DbCommand command, Action<IDataReader, TList<T>> fill, ITransactionManager transManager, CancellationToken cancellationToken = default(CancellationToken)) where T : class, IEntity, new()
+		{
+			TList<T> rows = new TList<T>();
+			using (IDataReader reader = await database.ExecuteReaderAsync(command, transManager, cancellationToken).ConfigureAwait(false))
+			{
+				fill(reader, rows);
+			}
+			return rows;
+		}
+
+		public static T GetUnique<T>(TList<T> list) where T : class, IEntity, new()
+		{
+			if (list == null || list.Count == 0)
+				return null;
+			return list[0];
+		}
+
+		public static int ExecuteNonQuery(Database database, DbCommand command, ITransactionManager transManager)
+		{
+			return database.ExecuteNonQuery(command, transManager);
+		}
+
+		public static Task<int> ExecuteNonQueryAsync(Database database, DbCommand command, ITransactionManager transManager, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return database.ExecuteNonQueryAsync(command, transManager, cancellationToken);
+		}
+
+		public static DataSet ExecuteDataSet(Database database, DbCommand command, ITransactionManager transManager)
+		{
+			return database.ExecuteDataSet(command, transManager);
+		}
+
+		public static Task<DataSet> ExecuteDataSetAsync(Database database, DbCommand command, ITransactionManager transManager, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return database.ExecuteDataSetAsync(command, transManager, cancellationToken);
+		}
+	}
+}
