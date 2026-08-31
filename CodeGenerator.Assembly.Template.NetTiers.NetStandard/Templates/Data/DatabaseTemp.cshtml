@@ -1,0 +1,271 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Data;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Data.SqlClient;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public abstract class Database
+	{
+		protected Database(string connectionString)
+		{
+			if (string.IsNullOrWhiteSpace(connectionString))
+				throw new ArgumentNullException(nameof(connectionString));
+
+			ConnectionString = connectionString;
+		}
+
+		public string ConnectionString { get; }
+
+		public virtual DbConnection CreateConnection()
+		{
+			return new SqlConnection(ConnectionString);
+		}
+
+		public virtual string BuildParameterName(string name)
+		{
+			if (string.IsNullOrEmpty(name))
+				return name;
+			return name[0] == '@@' ? name : "@@" + name;
+		}
+
+		public virtual DbCommand GetStoredProcCommand(string storedProcedureName)
+		{
+			return new SqlCommand(storedProcedureName)
+			{
+				CommandType = CommandType.StoredProcedure
+			};
+		}
+
+		public virtual DbCommand GetSqlStringCommand(string query)
+		{
+			return new SqlCommand(query)
+			{
+				CommandType = CommandType.Text
+			};
+		}
+
+		public virtual void AddInParameter(DbCommand command, string name, DbType dbType, object value)
+		{
+			DbParameter parameter = command.CreateParameter();
+			parameter.ParameterName = BuildParameterName(name);
+			parameter.DbType = dbType;
+			parameter.Direction = ParameterDirection.Input;
+			parameter.Value = value ?? DBNull.Value;
+			command.Parameters.Add(parameter);
+		}
+
+		public virtual void AddOutParameter(DbCommand command, string name, DbType dbType, int size)
+		{
+			DbParameter parameter = command.CreateParameter();
+			parameter.ParameterName = BuildParameterName(name);
+			parameter.DbType = dbType;
+			parameter.Direction = ParameterDirection.Output;
+			if (size > 0)
+				parameter.Size = size;
+			command.Parameters.Add(parameter);
+		}
+
+		public virtual object GetParameterValue(DbCommand command, string name)
+		{
+			string parameterName = BuildParameterName(name);
+			return command.Parameters[parameterName].Value;
+		}
+
+		public virtual int ExecuteNonQuery(DbCommand command)
+		{
+			return ExecuteNonQuery(command, null);
+		}
+
+		public virtual int ExecuteNonQuery(DbCommand command, ITransactionManager transManager)
+		{
+			bool ownsConnection = PrepareCommand(command, transManager);
+			try
+			{
+				return command.ExecuteNonQuery();
+			}
+			finally
+			{
+				if (ownsConnection)
+					DisposeConnection(command);
+			}
+		}
+
+		public virtual Task<int> ExecuteNonQueryAsync(DbCommand command)
+		{
+			return ExecuteNonQueryAsync(command, null, CancellationToken.None);
+		}
+
+		public virtual Task<int> ExecuteNonQueryAsync(DbCommand command, ITransactionManager transManager)
+		{
+			return ExecuteNonQueryAsync(command, transManager, CancellationToken.None);
+		}
+
+		public virtual async Task<int> ExecuteNonQueryAsync(DbCommand command, ITransactionManager transManager, CancellationToken cancellationToken)
+		{
+			bool ownsConnection = await PrepareCommandAsync(command, transManager, cancellationToken).ConfigureAwait(false);
+			try
+			{
+				return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+			}
+			finally
+			{
+				if (ownsConnection)
+					DisposeConnection(command);
+			}
+		}
+
+		public virtual IDataReader ExecuteReader(DbCommand command)
+		{
+			return ExecuteReader(command, null);
+		}
+
+		public virtual IDataReader ExecuteReader(DbCommand command, ITransactionManager transManager)
+		{
+			bool ownsConnection = PrepareCommand(command, transManager);
+			if (ownsConnection)
+				return command.ExecuteReader(CommandBehavior.CloseConnection);
+
+			return command.ExecuteReader();
+		}
+
+		public virtual Task<IDataReader> ExecuteReaderAsync(DbCommand command)
+		{
+			return ExecuteReaderAsync(command, null, CancellationToken.None);
+		}
+
+		public virtual Task<IDataReader> ExecuteReaderAsync(DbCommand command, ITransactionManager transManager)
+		{
+			return ExecuteReaderAsync(command, transManager, CancellationToken.None);
+		}
+
+		public virtual async Task<IDataReader> ExecuteReaderAsync(DbCommand command, ITransactionManager transManager, CancellationToken cancellationToken)
+		{
+			bool ownsConnection = await PrepareCommandAsync(command, transManager, cancellationToken).ConfigureAwait(false);
+			if (ownsConnection)
+				return await command.ExecuteReaderAsync(CommandBehavior.CloseConnection, cancellationToken).ConfigureAwait(false);
+
+			return await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		public virtual object ExecuteScalar(DbCommand command)
+		{
+			return ExecuteScalar(command, null);
+		}
+
+		public virtual object ExecuteScalar(DbCommand command, ITransactionManager transManager)
+		{
+			bool ownsConnection = PrepareCommand(command, transManager);
+			try
+			{
+				return command.ExecuteScalar();
+			}
+			finally
+			{
+				if (ownsConnection)
+					DisposeConnection(command);
+			}
+		}
+
+		public virtual Task<object> ExecuteScalarAsync(DbCommand command)
+		{
+			return ExecuteScalarAsync(command, null, CancellationToken.None);
+		}
+
+		public virtual async Task<object> ExecuteScalarAsync(DbCommand command, ITransactionManager transManager, CancellationToken cancellationToken)
+		{
+			bool ownsConnection = await PrepareCommandAsync(command, transManager, cancellationToken).ConfigureAwait(false);
+			try
+			{
+				return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+			}
+			finally
+			{
+				if (ownsConnection)
+					DisposeConnection(command);
+			}
+		}
+
+		public virtual DataSet ExecuteDataSet(DbCommand command)
+		{
+			return ExecuteDataSet(command, null);
+		}
+
+		public virtual DataSet ExecuteDataSet(DbCommand command, ITransactionManager transManager)
+		{
+			DataSet dataSet = new DataSet();
+			bool ownsConnection = PrepareCommand(command, transManager);
+			try
+			{
+				using (DbDataAdapter adapter = new SqlDataAdapter((SqlCommand)command))
+				{
+					adapter.Fill(dataSet);
+				}
+				return dataSet;
+			}
+			finally
+			{
+				if (ownsConnection)
+					DisposeConnection(command);
+			}
+		}
+
+		public virtual Task<DataSet> ExecuteDataSetAsync(DbCommand command)
+		{
+			return ExecuteDataSetAsync(command, null, CancellationToken.None);
+		}
+
+		public virtual async Task<DataSet> ExecuteDataSetAsync(DbCommand command, ITransactionManager transManager, CancellationToken cancellationToken)
+		{
+			return await Task.Run(() => ExecuteDataSet(command, transManager), cancellationToken).ConfigureAwait(false);
+		}
+
+		private bool PrepareCommand(DbCommand command, ITransactionManager transManager)
+		{
+			if (transManager != null && transManager.IsOpen)
+			{
+				command.Connection = transManager.Connection;
+				command.Transaction = transManager.Transaction;
+				return false;
+			}
+
+			if (command.Connection == null)
+				command.Connection = CreateConnection();
+
+			if (command.Connection.State != ConnectionState.Open)
+				command.Connection.Open();
+
+			return true;
+		}
+
+		private async Task<bool> PrepareCommandAsync(DbCommand command, ITransactionManager transManager, CancellationToken cancellationToken)
+		{
+			if (transManager != null && transManager.IsOpen)
+			{
+				command.Connection = transManager.Connection;
+				command.Transaction = transManager.Transaction;
+				return false;
+			}
+
+			if (command.Connection == null)
+				command.Connection = CreateConnection();
+
+			if (command.Connection.State != ConnectionState.Open)
+				await command.Connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+			return true;
+		}
+
+		private static void DisposeConnection(DbCommand command)
+		{
+			if (command.Connection == null)
+				return;
+
+			command.Connection.Dispose();
+			command.Connection = null;
+		}
+	}
+}

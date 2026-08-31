@@ -1,0 +1,94 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Data;
+using System.Data.Common;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public enum DeepLoadType
+	{
+		IncludeChildren = 0,
+		ExcludeChildren = 1
+	}
+
+	public enum DeepSaveType
+	{
+		IncludeChildren = 0,
+		ExcludeChildren = 1
+	}
+
+	public static class Utility
+	{
+		public static void DetectSqlInjection(string value)
+		{
+			if (string.IsNullOrEmpty(value))
+				return;
+
+			if (Regex.IsMatch(value, "('|--|;|/\\*|\\*/|xp_)", RegexOptions.IgnoreCase))
+				throw new ArgumentException("Possible SQL injection detected.");
+		}
+
+		public static int ExecuteNonQuery(Database database, DbCommand command)
+		{
+			return database.ExecuteNonQuery(command);
+		}
+
+		public static int ExecuteNonQuery(Database database, DbCommand command, ITransactionManager transManager)
+		{
+			return database.ExecuteNonQuery(command, transManager);
+		}
+
+		public static Task<int> ExecuteNonQueryAsync(Database database, DbCommand command)
+		{
+			return database.ExecuteNonQueryAsync(command);
+		}
+
+		public static Task<int> ExecuteNonQueryAsync(Database database, DbCommand command, ITransactionManager transManager)
+		{
+			return database.ExecuteNonQueryAsync(command, transManager);
+		}
+
+		public static IDataReader ExecuteReader(Database database, DbCommand command)
+		{
+			return database.ExecuteReader(command);
+		}
+
+		public static IDataReader ExecuteReader(Database database, DbCommand command, ITransactionManager transManager)
+		{
+			return database.ExecuteReader(command, transManager);
+		}
+
+		public static Task<IDataReader> ExecuteReaderAsync(Database database, DbCommand command)
+		{
+			return database.ExecuteReaderAsync(command);
+		}
+
+		public static Task<IDataReader> ExecuteReaderAsync(Database database, DbCommand command, ITransactionManager transManager)
+		{
+			return database.ExecuteReaderAsync(command, transManager);
+		}
+
+		public static object ExecuteScalar(Database database, DbCommand command)
+		{
+			return database.ExecuteScalar(command);
+		}
+
+		public static Task<object> ExecuteScalarAsync(Database database, DbCommand command, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return database.ExecuteScalarAsync(command, null, cancellationToken);
+		}
+
+		public static DataSet ExecuteDataSet(Database database, DbCommand command)
+		{
+			return database.ExecuteDataSet(command);
+		}
+
+		public static Task<DataSet> ExecuteDataSetAsync(Database database, DbCommand command, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return database.ExecuteDataSetAsync(command, null, cancellationToken);
+		}
+	}
+}

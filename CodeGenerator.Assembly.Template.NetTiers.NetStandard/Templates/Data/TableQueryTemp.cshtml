@@ -1,0 +1,23 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+using System;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public class @(Model.Table.NamePascal)Query : @(Model.Table.NamePascal)ParameterBuilder
+	{
+		public @(Model.Table.NamePascal)Query()
+		{
+		}
+
+		public @(Model.Table.NamePascal)Query(bool ignoreCase)
+			: base(ignoreCase)
+		{
+		}
+
+		public @(Model.Table.NamePascal)Query(bool ignoreCase, bool useAnd)
+			: base(ignoreCase, useAnd)
+		{
+		}
+	}
+}

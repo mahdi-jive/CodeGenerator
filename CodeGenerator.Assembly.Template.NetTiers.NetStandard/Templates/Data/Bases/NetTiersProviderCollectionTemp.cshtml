@@ -1,0 +1,29 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Collections.Generic;
+
+namespace @(Model.RootNameSpace).Data.Bases
+{
+	public class NetTiersProviderCollection
+	{
+		private readonly Dictionary<string, NetTiersProvider> providers = new Dictionary<string, NetTiersProvider>(StringComparer.OrdinalIgnoreCase);
+
+		public object SyncRoot { get; } = new object();
+
+		public NetTiersProvider this[string name]
+		{
+			get
+			{
+				NetTiersProvider provider;
+				return providers.TryGetValue(name ?? string.Empty, out provider) ? provider : null;
+			}
+		}
+
+		public void Add(NetTiersProvider provider)
+		{
+			if (provider == null)
+				throw new ArgumentNullException(nameof(provider));
+			providers[provider.Name] = provider;
+		}
+	}
+}

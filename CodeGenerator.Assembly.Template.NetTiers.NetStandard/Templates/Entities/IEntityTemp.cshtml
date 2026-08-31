@@ -1,0 +1,19 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+
+namespace @(Model.RootNameSpace).Entities
+{
+	public enum EntityState
+	{
+		Unchanged = 0,
+		Added = 1,
+		Changed = 2,
+		Deleted = 3
+	}
+
+	public interface IEntity
+	{
+		EntityState EntityState { get; set; }
+		object Clone();
+	}
+}

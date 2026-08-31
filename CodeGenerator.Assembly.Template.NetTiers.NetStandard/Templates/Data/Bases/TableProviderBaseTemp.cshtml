@@ -1,0 +1,207 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+@{
+    var table = Model.Table.NamePascal;
+    var ns = Model.RootNameSpace;
+}
+using System;
+using System.Data;
+using System.Threading;
+using System.Threading.Tasks;
+using @(ns).Entities;
+
+namespace @(ns).Data.Bases
+{
+	public abstract partial class @(table)ProviderBase
+	{
+		protected @(table)ProviderBase(string connectionString, bool useStoredProcedure, string providerInvariantName)
+		{
+			ConnectionString = connectionString;
+			UseStoredProcedure = useStoredProcedure;
+			ProviderInvariantName = providerInvariantName;
+		}
+
+		public string ConnectionString { get; }
+		public bool UseStoredProcedure { get; }
+		public string ProviderInvariantName { get; }
+
+		public virtual void Fill(IDataReader reader, TList<@(table)> rows)
+		{
+			while (reader.Read())
+			{
+				@(table) entity = new @(table)();
+@foreach (var column in Model.Columns)
+{
+    var ordinal = "ordinal" + column.NamePascal;
+@:				int @(ordinal) = reader.GetOrdinal("@(column.Name)");
+@:				if (reader.IsDBNull(@(ordinal)))
+@:					entity.@(column.NamePascal) = default(@(TableGenerationModel.CSharpType(column)));
+@:				else
+@:					entity.@(column.NamePascal) = @(TableGenerationModel.ReaderGet(column, ordinal));
+}
+				entity.EntityState = EntityState.Unchanged;
+				rows.Add(entity);
+			}
+		}
+
+		public virtual bool Insert( @(table) entity)
+		{
+			return Insert(null, entity);
+		}
+
+		public abstract bool Insert(ITransactionManager transManager, @(table) entity);
+
+		public virtual Task<bool> InsertAsync( @(table) entity, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return InsertAsync(null, entity, cancellationToken);
+		}
+
+		public abstract Task<bool> InsertAsync(ITransactionManager transManager, @(table) entity, CancellationToken cancellationToken);
+
+		public virtual bool Update( @(table) entity)
+		{
+			return Update(null, entity);
+		}
+
+		public abstract bool Update(ITransactionManager transManager, @(table) entity);
+
+		public virtual Task<bool> UpdateAsync( @(table) entity, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return UpdateAsync(null, entity, cancellationToken);
+		}
+
+		public abstract Task<bool> UpdateAsync(ITransactionManager transManager, @(table) entity, CancellationToken cancellationToken);
+
+		public virtual bool Delete( @(table) entity)
+		{
+			return Delete(null, entity);
+		}
+
+		public abstract bool Delete(ITransactionManager transManager, @(table) entity);
+
+		public virtual Task<bool> DeleteAsync( @(table) entity, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return DeleteAsync(null, entity, cancellationToken);
+		}
+
+		public abstract Task<bool> DeleteAsync(ITransactionManager transManager, @(table) entity, CancellationToken cancellationToken);
+
+		public virtual TList<@(table)> GetAll()
+		{
+			return GetAll(null);
+		}
+
+		public abstract TList<@(table)> GetAll(ITransactionManager transManager);
+
+		public virtual Task<TList<@(table)>> GetAllAsync(CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return GetAllAsync(null, cancellationToken);
+		}
+
+		public abstract Task<TList<@(table)>> GetAllAsync(ITransactionManager transManager, CancellationToken cancellationToken);
+
+		public virtual TList<@(table)> Find(string whereClause)
+		{
+			return Find(null, whereClause);
+		}
+
+		public abstract TList<@(table)> Find(ITransactionManager transManager, string whereClause);
+
+		public virtual TList<@(table)> Find( @(table)ParameterBuilder parameterBuilder)
+		{
+			return Find(null, parameterBuilder != null ? parameterBuilder.ToString() : null);
+		}
+
+		public virtual Task<TList<@(table)>> FindAsync(string whereClause, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return FindAsync(null, whereClause, cancellationToken);
+		}
+
+		public abstract Task<TList<@(table)>> FindAsync(ITransactionManager transManager, string whereClause, CancellationToken cancellationToken);
+
+		public virtual TList<@(table)> GetPaged(string whereClause, string orderBy, int start, int pageLength, out int count)
+		{
+			return GetPaged(null, whereClause, orderBy, start, pageLength, out count);
+		}
+
+		public abstract TList<@(table)> GetPaged(ITransactionManager transManager, string whereClause, string orderBy, int start, int pageLength, out int count);
+
+		public virtual Task<TList<@(table)>> GetPagedAsync(string whereClause, string orderBy, int start, int pageLength, CancellationToken cancellationToken = default(CancellationToken))
+		{
+			return GetPagedAsync(null, whereClause, orderBy, start, pageLength, cancellationToken);
+		}
+
+		public abstract Task<TList<@(table)>> GetPagedAsync(ITransactionManager transManager, string whereClause, string orderBy, int start, int pageLength, CancellationToken cancellationToken);
+
+@foreach (var method in Model.GetByMethods)
+{
+    var typed = method.TypedColumnParameters();
+    var untyped = method.UntypedColumnParameters();
+@:		public virtual @(method.ReturnType) @(method.MethodName)(@typed)
+@:		{
+@:			return @(method.MethodName)(null@(string.IsNullOrEmpty(untyped) ? "" : ", " + untyped));
+@:		}
+@:
+@:		public abstract @(method.ReturnType) @(method.MethodName)(ITransactionManager transManager@(string.IsNullOrEmpty(typed) ? "" : ", " + typed));
+@:
+@:		public virtual @(method.AsyncReturnType) @(method.MethodName)Async(@typed, CancellationToken cancellationToken = default(CancellationToken))
+@:		{
+@:			return @(method.MethodName)Async(null@(string.IsNullOrEmpty(untyped) ? "" : ", " + untyped), cancellationToken);
+@:		}
+@:
+@:		public abstract @(method.AsyncReturnType) @(method.MethodName)Async(ITransactionManager transManager@(string.IsNullOrEmpty(typed) ? "" : ", " + typed), CancellationToken cancellationToken);
+@:
+    if (method.EmitIdAlias)
+    {
+@:		public virtual @(method.ReturnType) GetById(@typed)
+@:		{
+@:			return @(method.MethodName)(null@(string.IsNullOrEmpty(untyped) ? "" : ", " + untyped));
+@:		}
+@:
+@:		public virtual @(method.ReturnType) GetById(ITransactionManager transManager@(string.IsNullOrEmpty(typed) ? "" : ", " + typed))
+@:		{
+@:			return @(method.MethodName)(transManager@(string.IsNullOrEmpty(untyped) ? "" : ", " + untyped));
+@:		}
+@:
+@:		public virtual @(method.AsyncReturnType) GetByIdAsync(@typed, CancellationToken cancellationToken = default(CancellationToken))
+@:		{
+@:			return @(method.MethodName)Async(null@(string.IsNullOrEmpty(untyped) ? "" : ", " + untyped), cancellationToken);
+@:		}
+@:
+@:		public virtual @(method.AsyncReturnType) GetByIdAsync(ITransactionManager transManager@(string.IsNullOrEmpty(typed) ? "" : ", " + typed), CancellationToken cancellationToken)
+@:		{
+@:			return @(method.MethodName)Async(transManager@(string.IsNullOrEmpty(untyped) ? "" : ", " + untyped), cancellationToken);
+@:		}
+@:
+    }
+}
+
+@foreach (var procedure in Model.CustomProcedures)
+{
+    var typed = procedure.TypedParameters(false);
+    var typedTrans = procedure.TypedParameters(true);
+    var call = procedure.CallFromNonTransaction();
+    var asyncReturn = procedure.ReturnsVoid ? "Task" : "Task<" + procedure.ReturnType + ">";
+@:		public virtual @(procedure.ReturnType) @(procedure.MethodName)(@typed)
+@:		{
+    if (procedure.ReturnsVoid)
+    {
+@:			@(procedure.MethodName)(@call);
+    }
+    else
+    {
+@:			return @(procedure.MethodName)(@call);
+    }
+@:		}
+@:
+@:		public abstract @(procedure.ReturnType) @(procedure.MethodName)(@typedTrans);
+@:
+@:		public virtual @(asyncReturn) @(procedure.MethodName)Async(@(string.IsNullOrEmpty(typed) ? "CancellationToken cancellationToken = default(CancellationToken)" : typed + ", CancellationToken cancellationToken = default(CancellationToken)"))
+@:		{
+@:			return @(procedure.MethodName)Async(@call, cancellationToken);
+@:		}
+@:
+@:		public abstract @(asyncReturn) @(procedure.MethodName)Async(@(string.IsNullOrEmpty(typedTrans) ? "CancellationToken cancellationToken" : typedTrans + ", CancellationToken cancellationToken"));
+}
+	}
+}

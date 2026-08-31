@@ -1,0 +1,13 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public class SqlDatabase : Database
+	{
+		public SqlDatabase(string connectionString)
+			: base(connectionString)
+		{
+		}
+	}
+}

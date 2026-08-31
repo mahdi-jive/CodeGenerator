@@ -1,0 +1,30 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Collections.Generic;
+
+namespace @(Model.RootNameSpace).Entities
+{
+	[Serializable]
+	public class TList<T> : List<T> where T : class, IEntity, new()
+	{
+		public TList()
+		{
+		}
+
+		public TList(IEnumerable<T> collection) : base(collection)
+		{
+		}
+
+		public List<T> DeletedItems { get; } = new List<T>();
+
+		public bool RemoveEntity(T item)
+		{
+			if (item == null)
+				return false;
+
+			item.EntityState = EntityState.Deleted;
+			DeletedItems.Add(item);
+			return Remove(item);
+		}
+	}
+}

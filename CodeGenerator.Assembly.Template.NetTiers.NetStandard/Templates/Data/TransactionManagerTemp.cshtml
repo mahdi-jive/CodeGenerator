@@ -1,0 +1,156 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Data;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public class TransactionManager : ITransactionManager
+	{
+		private readonly object syncRoot = new object();
+		private bool disposed;
+
+		public TransactionManager(string connectionString)
+		{
+			if (string.IsNullOrWhiteSpace(connectionString))
+				throw new ArgumentNullException(nameof(connectionString));
+
+			ConnectionString = connectionString;
+			Database = new SqlDatabase(connectionString);
+		}
+
+		public string ConnectionString { get; }
+		public Database Database { get; }
+		public DbConnection Connection { get; private set; }
+		public DbTransaction Transaction { get; private set; }
+
+		public bool IsOpen
+		{
+			get { return Transaction != null; }
+		}
+
+		public void BeginTransaction()
+		{
+			BeginTransaction(IsolationLevel.ReadCommitted);
+		}
+
+		public void BeginTransaction(IsolationLevel isolationLevel)
+		{
+			lock (syncRoot)
+			{
+				ThrowIfDisposed();
+				if (IsOpen)
+					throw new InvalidOperationException("A transaction is already open.");
+
+				Connection = Database.CreateConnection();
+				Connection.Open();
+				Transaction = Connection.BeginTransaction(isolationLevel);
+			}
+		}
+
+		public Task BeginTransactionAsync()
+		{
+			return BeginTransactionAsync(IsolationLevel.ReadCommitted, CancellationToken.None);
+		}
+
+		public async Task BeginTransactionAsync(IsolationLevel isolationLevel, CancellationToken cancellationToken)
+		{
+			ThrowIfDisposed();
+			if (IsOpen)
+				throw new InvalidOperationException("A transaction is already open.");
+
+			Connection = Database.CreateConnection();
+			await Connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+			Transaction = Connection.BeginTransaction(isolationLevel);
+		}
+
+		public void Commit()
+		{
+			lock (syncRoot)
+			{
+				ThrowIfDisposed();
+				if (!IsOpen)
+					throw new InvalidOperationException("No open transaction to commit.");
+
+				Transaction.Commit();
+				Close();
+			}
+		}
+
+		public Task CommitAsync()
+		{
+			Commit();
+			return Task.CompletedTask;
+		}
+
+		public void Rollback()
+		{
+			lock (syncRoot)
+			{
+				ThrowIfDisposed();
+				if (!IsOpen)
+					throw new InvalidOperationException("No open transaction to rollback.");
+
+				Transaction.Rollback();
+				Close();
+			}
+		}
+
+		public Task RollbackAsync()
+		{
+			Rollback();
+			return Task.CompletedTask;
+		}
+
+		public void Dispose()
+		{
+			if (disposed)
+				return;
+
+			lock (syncRoot)
+			{
+				if (disposed)
+					return;
+
+				if (Transaction != null)
+				{
+					try
+					{
+						Transaction.Rollback();
+					}
+					catch
+					{
+					}
+				}
+
+				Close();
+				disposed = true;
+			}
+		}
+
+		private void Close()
+		{
+			if (Transaction != null)
+			{
+				Transaction.Dispose();
+				Transaction = null;
+			}
+
+			if (Connection != null)
+			{
+				if (Connection.State != ConnectionState.Closed)
+					Connection.Close();
+				Connection.Dispose();
+				Connection = null;
+			}
+		}
+
+		private void ThrowIfDisposed()
+		{
+			if (disposed)
+				throw new ObjectDisposedException(nameof(TransactionManager));
+		}
+	}
+}

@@ -1,0 +1,15 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+using System;
+
+namespace @(Model.RootNameSpace).Entities
+{
+	public interface I@(Model.Table.NamePascal)
+	{
+@foreach (var column in Model.Columns)
+{
+@:		@(TableGenerationModel.CSharpType(column)) @(column.NamePascal) { get; set; }
+}
+		object Clone();
+	}
+}

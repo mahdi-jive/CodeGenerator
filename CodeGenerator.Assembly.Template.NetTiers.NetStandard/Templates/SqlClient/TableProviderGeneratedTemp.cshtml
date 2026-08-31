@@ -1,0 +1,347 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+@{
+    var table = Model.Table.NamePascal;
+    var ns = Model.RootNameSpace;
+    var schemaTable = Model.Table.Name;
+}
+using System;
+using System.Data;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+using @(ns).Data;
+using @(ns).Data.Bases;
+using @(ns).Entities;
+
+namespace @(ns).Data.SqlClient
+{
+	public abstract class Sql@(table)ProviderBase : @(table)ProviderBase
+	{
+		protected Sql@(table)ProviderBase(string connectionString, bool useStoredProcedure, string providerInvariantName)
+			: base(connectionString, useStoredProcedure, providerInvariantName)
+		{
+		}
+
+		protected virtual Database GetDatabase(ITransactionManager transManager)
+		{
+			if (transManager != null && transManager.Database != null)
+				return transManager.Database;
+			return new SqlDatabase(ConnectionString);
+		}
+
+		public override bool Insert(ITransactionManager transManager, @(table) entity)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Insert", UseStoredProcedure);
+@foreach (var column in Model.InsertColumns)
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+    if (column.IsIdentity)
+    {
+@:			database.AddOutParameter(commandWrapper, "@(pname)", @(dbType), @(column.HasLength ? column.MaxLength.ToString() : "0"));
+    }
+    else
+    {
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), entity.@(column.NamePascal));
+    }
+}
+			int result = ProviderCommand.ExecuteNonQuery(database, commandWrapper, transManager);
+@foreach (var column in Model.InsertColumns.Where(c => c.IsIdentity))
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var csType = TableGenerationModel.CSharpType(column);
+@:			object generated@(column.NamePascal) = database.GetParameterValue(commandWrapper, "@(pname)");
+@:			if (generated@(column.NamePascal) != null && generated@(column.NamePascal) != DBNull.Value)
+@:				entity.@(column.NamePascal) = (@(csType))Convert.ChangeType(generated@(column.NamePascal), typeof(@(column.DataType.CSharpType.TrimEnd('?'))));
+}
+			entity.EntityState = EntityState.Unchanged;
+			return result >= 0;
+		}
+
+		public override async Task<bool> InsertAsync(ITransactionManager transManager, @(table) entity, CancellationToken cancellationToken)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Insert", UseStoredProcedure);
+@foreach (var column in Model.InsertColumns)
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+    if (column.IsIdentity)
+    {
+@:			database.AddOutParameter(commandWrapper, "@(pname)", @(dbType), @(column.HasLength ? column.MaxLength.ToString() : "0"));
+    }
+    else
+    {
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), entity.@(column.NamePascal));
+    }
+}
+			int result = await ProviderCommand.ExecuteNonQueryAsync(database, commandWrapper, transManager, cancellationToken).ConfigureAwait(false);
+@foreach (var column in Model.InsertColumns.Where(c => c.IsIdentity))
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var csType = TableGenerationModel.CSharpType(column);
+@:			object generated@(column.NamePascal) = database.GetParameterValue(commandWrapper, "@(pname)");
+@:			if (generated@(column.NamePascal) != null && generated@(column.NamePascal) != DBNull.Value)
+@:				entity.@(column.NamePascal) = (@(csType))Convert.ChangeType(generated@(column.NamePascal), typeof(@(column.DataType.CSharpType.TrimEnd('?'))));
+}
+			entity.EntityState = EntityState.Unchanged;
+			return result >= 0;
+		}
+
+		public override bool Update(ITransactionManager transManager, @(table) entity)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Update", UseStoredProcedure);
+@foreach (var column in Model.Columns.Where(c => !c.IsComputed))
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), entity.@(column.NamePascal));
+}
+			int result = ProviderCommand.ExecuteNonQuery(database, commandWrapper, transManager);
+			entity.EntityState = EntityState.Unchanged;
+			return result > 0;
+		}
+
+		public override async Task<bool> UpdateAsync(ITransactionManager transManager, @(table) entity, CancellationToken cancellationToken)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Update", UseStoredProcedure);
+@foreach (var column in Model.Columns.Where(c => !c.IsComputed))
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), entity.@(column.NamePascal));
+}
+			int result = await ProviderCommand.ExecuteNonQueryAsync(database, commandWrapper, transManager, cancellationToken).ConfigureAwait(false);
+			entity.EntityState = EntityState.Unchanged;
+			return result > 0;
+		}
+
+		public override bool Delete(ITransactionManager transManager, @(table) entity)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Delete", UseStoredProcedure);
+@foreach (var column in Model.PrimaryKeys)
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), entity.@(column.NamePascal));
+}
+			int result = ProviderCommand.ExecuteNonQuery(database, commandWrapper, transManager);
+			entity.EntityState = EntityState.Deleted;
+			return result > 0;
+		}
+
+		public override async Task<bool> DeleteAsync(ITransactionManager transManager, @(table) entity, CancellationToken cancellationToken)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Delete", UseStoredProcedure);
+@foreach (var column in Model.PrimaryKeys)
+{
+    var pname = TableGenerationModel.ParameterName(column.Name);
+    var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), entity.@(column.NamePascal));
+}
+			int result = await ProviderCommand.ExecuteNonQueryAsync(database, commandWrapper, transManager, cancellationToken).ConfigureAwait(false);
+			entity.EntityState = EntityState.Deleted;
+			return result > 0;
+		}
+
+		public override TList<@(table)> GetAll(ITransactionManager transManager)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Get_List", UseStoredProcedure);
+			return ProviderCommand.ExecuteFill<@(table)>(database, commandWrapper, Fill, transManager);
+		}
+
+		public override Task<TList<@(table)>> GetAllAsync(ITransactionManager transManager, CancellationToken cancellationToken)
+		{
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Get_List", UseStoredProcedure);
+			return ProviderCommand.ExecuteFillAsync<@(table)>(database, commandWrapper, Fill, transManager, cancellationToken);
+		}
+
+		public override TList<@(table)> Find(ITransactionManager transManager, string whereClause)
+		{
+			if (!string.IsNullOrEmpty(whereClause))
+				Utility.DetectSqlInjection(whereClause);
+
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Find", UseStoredProcedure);
+			database.AddInParameter(commandWrapper, "@@WhereClause", DbType.AnsiString, whereClause);
+			return ProviderCommand.ExecuteFill<@(table)>(database, commandWrapper, Fill, transManager);
+		}
+
+		public override Task<TList<@(table)>> FindAsync(ITransactionManager transManager, string whereClause, CancellationToken cancellationToken)
+		{
+			if (!string.IsNullOrEmpty(whereClause))
+				Utility.DetectSqlInjection(whereClause);
+
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_Find", UseStoredProcedure);
+			database.AddInParameter(commandWrapper, "@@WhereClause", DbType.AnsiString, whereClause);
+			return ProviderCommand.ExecuteFillAsync<@(table)>(database, commandWrapper, Fill, transManager, cancellationToken);
+		}
+
+		public override TList<@(table)> GetPaged(ITransactionManager transManager, string whereClause, string orderBy, int start, int pageLength, out int count)
+		{
+			if (!string.IsNullOrEmpty(whereClause))
+				Utility.DetectSqlInjection(whereClause);
+			if (!string.IsNullOrEmpty(orderBy))
+				Utility.DetectSqlInjection(orderBy);
+
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_GetPaged", UseStoredProcedure);
+			database.AddInParameter(commandWrapper, "@@WhereClause", DbType.AnsiString, whereClause);
+			database.AddInParameter(commandWrapper, "@@OrderBy", DbType.AnsiString, orderBy);
+			database.AddInParameter(commandWrapper, "@@PageIndex", DbType.Int32, start);
+			database.AddInParameter(commandWrapper, "@@PageSize", DbType.Int32, pageLength);
+			database.AddOutParameter(commandWrapper, "@@TotalRowCount", DbType.Int32, 4);
+			TList<@(table)> rows = ProviderCommand.ExecuteFill<@(table)>(database, commandWrapper, Fill, transManager);
+			object total = database.GetParameterValue(commandWrapper, "@@TotalRowCount");
+			count = total == null || total == DBNull.Value ? 0 : Convert.ToInt32(total);
+			return rows;
+		}
+
+		public override async Task<TList<@(table)>> GetPagedAsync(ITransactionManager transManager, string whereClause, string orderBy, int start, int pageLength, CancellationToken cancellationToken)
+		{
+			if (!string.IsNullOrEmpty(whereClause))
+				Utility.DetectSqlInjection(whereClause);
+			if (!string.IsNullOrEmpty(orderBy))
+				Utility.DetectSqlInjection(orderBy);
+
+			Database database = GetDatabase(transManager);
+			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(schemaTable)_GetPaged", UseStoredProcedure);
+			database.AddInParameter(commandWrapper, "@@WhereClause", DbType.AnsiString, whereClause);
+			database.AddInParameter(commandWrapper, "@@OrderBy", DbType.AnsiString, orderBy);
+			database.AddInParameter(commandWrapper, "@@PageIndex", DbType.Int32, start);
+			database.AddInParameter(commandWrapper, "@@PageSize", DbType.Int32, pageLength);
+			database.AddOutParameter(commandWrapper, "@@TotalRowCount", DbType.Int32, 4);
+			return await ProviderCommand.ExecuteFillAsync<@(table)>(database, commandWrapper, Fill, transManager, cancellationToken).ConfigureAwait(false);
+		}
+
+@foreach (var method in Model.GetByMethods)
+{
+    var typed = method.TypedColumnParameters();
+    var spName = "dbo." + schemaTable + "_" + method.StoredProcedureSuffix;
+@:		public override @(method.ReturnType) @(method.MethodName)(ITransactionManager transManager@(string.IsNullOrEmpty(typed) ? "" : ", " + typed))
+@:		{
+@:			Database database = GetDatabase(transManager);
+@:			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "@(spName)", UseStoredProcedure);
+    foreach (var column in method.Columns)
+    {
+        var pname = TableGenerationModel.ParameterName(column.Name);
+        var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), _@(column.NameCamel));
+    }
+    if (method.ReturnsList)
+    {
+@:			return ProviderCommand.ExecuteFill<@(table)>(database, commandWrapper, Fill, transManager);
+    }
+    else
+    {
+@:			return ProviderCommand.GetUnique<@(table)>(ProviderCommand.ExecuteFill<@(table)>(database, commandWrapper, Fill, transManager));
+    }
+@:		}
+@:
+@:		public override async @(method.AsyncReturnType) @(method.MethodName)Async(ITransactionManager transManager@(string.IsNullOrEmpty(typed) ? "" : ", " + typed), CancellationToken cancellationToken)
+@:		{
+@:			Database database = GetDatabase(transManager);
+@:			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "@(spName)", UseStoredProcedure);
+    foreach (var column in method.Columns)
+    {
+        var pname = TableGenerationModel.ParameterName(column.Name);
+        var dbType = TableGenerationModel.AddParameterDbType(column.DataType);
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), _@(column.NameCamel));
+    }
+    if (method.ReturnsList)
+    {
+@:			return await ProviderCommand.ExecuteFillAsync<@(table)>(database, commandWrapper, Fill, transManager, cancellationToken).ConfigureAwait(false);
+    }
+    else
+    {
+@:			return ProviderCommand.GetUnique<@(table)>(await ProviderCommand.ExecuteFillAsync<@(table)>(database, commandWrapper, Fill, transManager, cancellationToken).ConfigureAwait(false));
+    }
+@:		}
+}
+
+@foreach (var procedure in Model.CustomProcedures)
+{
+    var typedTrans = procedure.TypedParameters(true);
+    var asyncReturn = procedure.ReturnsVoid ? "Task" : "Task<" + procedure.ReturnType + ">";
+    var spFullName = procedure.StoredProcedure.Name;
+@:		public override @(procedure.ReturnType) @(procedure.MethodName)(@typedTrans)
+@:		{
+@:			Database database = GetDatabase(transManager);
+@:			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(spFullName)", UseStoredProcedure);
+    foreach (var parameter in procedure.Parameters)
+    {
+        var pname = TableGenerationModel.ParameterName(parameter.Name);
+        var dbType = TableGenerationModel.AddParameterDbType(parameter.DataType);
+        if (parameter.IsOutput)
+        {
+@:			database.AddOutParameter(commandWrapper, "@(pname)", @(dbType), @(parameter.MaxLength > 0 ? parameter.MaxLength.ToString() : "0"));
+        }
+        else
+        {
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), @(parameter.ToStringParamsWithoutType()));
+        }
+    }
+    if (procedure.ReturnsVoid)
+    {
+@:			ProviderCommand.ExecuteNonQuery(database, commandWrapper, transManager);
+    }
+    else if (procedure.ReturnsDataSet)
+    {
+@:			return ProviderCommand.ExecuteDataSet(database, commandWrapper, transManager);
+    }
+    else if (procedure.ReturnsEntity)
+    {
+@:			return ProviderCommand.GetUnique<@(table)>(ProviderCommand.ExecuteFill<@(table)>(database, commandWrapper, Fill, transManager));
+    }
+    else
+    {
+@:			return ProviderCommand.ExecuteFill<@(table)>(database, commandWrapper, Fill, transManager);
+    }
+@:		}
+@:
+@:		public override async @(asyncReturn) @(procedure.MethodName)Async(@(string.IsNullOrEmpty(typedTrans) ? "CancellationToken cancellationToken" : typedTrans + ", CancellationToken cancellationToken"))
+@:		{
+@:			Database database = GetDatabase(transManager);
+@:			DbCommand commandWrapper = StoredProcedureProvider.GetCommandWrapper(database, "dbo.@(spFullName)", UseStoredProcedure);
+    foreach (var parameter in procedure.Parameters)
+    {
+        var pname = TableGenerationModel.ParameterName(parameter.Name);
+        var dbType = TableGenerationModel.AddParameterDbType(parameter.DataType);
+        if (parameter.IsOutput)
+        {
+@:			database.AddOutParameter(commandWrapper, "@(pname)", @(dbType), @(parameter.MaxLength > 0 ? parameter.MaxLength.ToString() : "0"));
+        }
+        else
+        {
+@:			database.AddInParameter(commandWrapper, "@(pname)", @(dbType), @(parameter.ToStringParamsWithoutType()));
+        }
+    }
+    if (procedure.ReturnsVoid)
+    {
+@:			await ProviderCommand.ExecuteNonQueryAsync(database, commandWrapper, transManager, cancellationToken).ConfigureAwait(false);
+    }
+    else if (procedure.ReturnsDataSet)
+    {
+@:			return await ProviderCommand.ExecuteDataSetAsync(database, commandWrapper, transManager, cancellationToken).ConfigureAwait(false);
+    }
+    else if (procedure.ReturnsEntity)
+    {
+@:			return ProviderCommand.GetUnique<@(table)>(await ProviderCommand.ExecuteFillAsync<@(table)>(database, commandWrapper, Fill, transManager, cancellationToken).ConfigureAwait(false));
+    }
+    else
+    {
+@:			return await ProviderCommand.ExecuteFillAsync<@(table)>(database, commandWrapper, Fill, transManager, cancellationToken).ConfigureAwait(false);
+    }
+@:		}
+}
+	}
+}

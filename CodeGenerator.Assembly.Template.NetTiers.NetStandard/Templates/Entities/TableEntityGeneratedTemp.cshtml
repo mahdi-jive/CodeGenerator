@@ -1,0 +1,34 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+using System;
+
+namespace @(Model.RootNameSpace).Entities
+{
+	[Serializable]
+	public abstract partial class @(Model.Table.NamePascal)Base : EntityBase, I@(Model.Table.NamePascal)
+	{
+@foreach (var column in Model.Columns)
+{
+@:		public virtual @(TableGenerationModel.CSharpType(column)) @(column.NamePascal) { get; set; }
+}
+
+		public override object Clone()
+		{
+			@(Model.Table.NamePascal) copy = new @(Model.Table.NamePascal)();
+@foreach (var column in Model.Columns)
+{
+@:			copy.@(column.NamePascal) = this.@(column.NamePascal);
+}
+			copy.EntityState = this.EntityState;
+			return copy;
+		}
+	}
+
+	public enum @(Model.Table.NamePascal)Column
+	{
+@foreach (var column in Model.Columns)
+{
+@:		@(column.NamePascal),
+}
+	}
+}

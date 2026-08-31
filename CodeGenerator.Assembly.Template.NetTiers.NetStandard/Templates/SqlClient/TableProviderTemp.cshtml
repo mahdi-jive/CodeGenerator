@@ -1,0 +1,16 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+using System;
+using @(Model.RootNameSpace).Entities;
+using @(Model.RootNameSpace).Data;
+
+namespace @(Model.RootNameSpace).Data.SqlClient
+{
+	public partial class Sql@(Model.Table.NamePascal)Provider : Sql@(Model.Table.NamePascal)ProviderBase
+	{
+		public Sql@(Model.Table.NamePascal)Provider(string connectionString, bool useStoredProcedure, string providerInvariantName)
+			: base(connectionString, useStoredProcedure, providerInvariantName)
+		{
+		}
+	}
+}

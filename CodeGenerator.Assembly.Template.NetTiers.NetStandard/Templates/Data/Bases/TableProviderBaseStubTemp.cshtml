@@ -1,0 +1,10 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+using System;
+
+namespace @(Model.RootNameSpace).Data.Bases
+{
+	public abstract partial class @(Model.Table.NamePascal)ProviderBase
+	{
+	}
+}

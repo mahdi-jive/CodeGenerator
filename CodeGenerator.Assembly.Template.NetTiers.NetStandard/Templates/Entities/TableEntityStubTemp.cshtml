@@ -1,0 +1,14 @@
+@using CodeGenerator.Assembly.Template.NetTiers.NetStandard.Models
+@model TableGenerationModel
+using System;
+
+namespace @(Model.RootNameSpace).Entities
+{
+	[Serializable]
+	public partial class @(Model.Table.NamePascal) : @(Model.Table.NamePascal)Base
+	{
+		public @(Model.Table.NamePascal)()
+		{
+		}
+	}
+}

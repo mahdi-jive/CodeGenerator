@@ -1,0 +1,18 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using System.Data;
+using System.Data.Common;
+
+namespace @(Model.RootNameSpace).Data
+{
+	public static class StoredProcedureProvider
+	{
+		public static DbCommand GetCommandWrapper(Database database, string storedProcedureName, bool useStoredProcedure)
+		{
+			if (useStoredProcedure)
+				return database.GetStoredProcCommand(storedProcedureName);
+
+			return database.GetSqlStringCommand(storedProcedureName);
+		}
+	}
+}

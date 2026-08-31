@@ -1,0 +1,34 @@
+@model CodeGenerator.Assembly.Template.NetTiers.Model.DatabaseInfo.DatabaseModel.DatabaseInfoModel
+using System;
+using @(Model.RootNameSpace).Data;
+using @(Model.RootNameSpace).Data.Bases;
+
+namespace @(Model.RootNameSpace).Data.SqlClient
+{
+	public class SqlNetTiersProvider : NetTiersProvider
+	{
+		public SqlNetTiersProvider(string connectionString, bool useStoredProcedure, string providerInvariantName)
+		{
+			ConnectionString = connectionString;
+			UseStoredProcedure = useStoredProcedure;
+			ProviderInvariantName = providerInvariantName;
+@{
+    var tables = Model.Tables.GetAwaiter().GetResult();
+}
+@foreach (var item in tables)
+{
+@:			@(item.NamePascal)Provider = new Sql@(item.NamePascal)Provider(connectionString, useStoredProcedure, providerInvariantName);
+}
+		}
+
+		public override TransactionManager CreateTransaction()
+		{
+			return new TransactionManager(ConnectionString);
+		}
+
+@foreach (var item in tables)
+{
+@:		public override @(item.NamePascal)ProviderBase @(item.NamePascal)Provider { get; }
+}
+	}
+}
